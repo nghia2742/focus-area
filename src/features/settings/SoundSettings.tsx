@@ -2,7 +2,7 @@
 
 import { Volume2Icon } from "lucide-react";
 import { useSettingsStore } from "@/store/settingsStore";
-import { musicPlayer } from "@/lib/audio/musicPlayer";
+import { soundscape } from "@/lib/audio/soundscape";
 import { usePomodoroConfigStore } from "@/features/pomodoro/store";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
@@ -61,7 +61,7 @@ export function SoundSettings() {
               onValueChange={(value) => {
                 const volume = value[0] ?? 0;
                 update({ musicVolume: volume });
-                musicPlayer.setVolume(volume);
+                soundscape.setVolume(volume);
               }}
             />
             <span className="w-9 shrink-0 text-right text-xs text-muted-foreground">

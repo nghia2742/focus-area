@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircleIcon } from "lucide-react";
+import { SessionRewards } from "@/features/journey/SessionRewards";
 import { formatDurationCompact } from "@/lib/timer/format";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 
 interface SessionCompleteProps {
+  sessionId: string;
   durationSec: number;
   targetDuration?: number;
   /** Pomodoro sessions: rounds that ran their full focus duration. */
@@ -22,6 +24,7 @@ interface SessionCompleteProps {
 }
 
 export function SessionComplete({
+  sessionId,
   durationSec,
   targetDuration,
   roundsCompleted,
@@ -58,6 +61,7 @@ export function SessionComplete({
                 : "Nice work."}
           </DialogDescription>
         </DialogHeader>
+        <SessionRewards sessionId={sessionId} durationSec={durationSec} />
         <Button className="w-full" onClick={onDone}>
           Done
         </Button>

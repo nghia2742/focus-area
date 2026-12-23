@@ -1,3 +1,5 @@
+import { DEFAULT_MUSIC_ID } from "@/data/music";
+import { DEFAULT_SCENE_ID } from "@/data/scenes";
 import type { ActiveSession, AppSettings, FocusSession } from "@/types/focus";
 
 export const STORAGE_KEYS = {
@@ -12,6 +14,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   musicVolume: 0.6,
   completionSoundId: "bell",
   completionMessage: "",
+  musicId: DEFAULT_MUSIC_ID,
+  ambienceId: "",
+  sceneId: DEFAULT_SCENE_ID,
 };
 
 function isBrowser(): boolean {

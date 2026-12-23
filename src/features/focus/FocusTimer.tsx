@@ -8,6 +8,7 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { notifyTargetReached } from "@/lib/notifications";
 import { playCompletionSound } from "@/lib/audio/completionSound";
+import { soundscape } from "@/lib/audio/soundscape";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { TimerDisplay } from "@/features/focus/TimerDisplay";
@@ -107,6 +108,7 @@ function StandardFocusTimer({ onComplete }: FocusTimerProps) {
   const handleRestoreResume = () => {
     setRestoreDismissed(true);
     resume();
+    soundscape.play();
   };
 
   const handleRestoreEnd = () => {

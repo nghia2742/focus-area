@@ -32,8 +32,6 @@ interface FocusState {
   finishPomodoro: () => FocusSession | null;
   /** Discards the active session without saving. */
   discard: () => void;
-  /** Swaps the music/background pair on the active session. */
-  setEnvironment: (environment: { musicId?: string; backgroundId?: string }) => void;
 }
 
 export const useFocusStore = create<FocusState>()(
@@ -123,12 +121,6 @@ export const useFocusStore = create<FocusState>()(
       discard: () => {
         set({ session: null, startedLocally: false });
         useSettingsStore.getState().setZenMode(false);
-      },
-
-      setEnvironment: ({ musicId, backgroundId }) => {
-        const { session } = get();
-        if (!session) return;
-        set({ session: { ...session, musicId, backgroundId } });
       },
     }),
     {

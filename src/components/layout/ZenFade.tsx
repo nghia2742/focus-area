@@ -19,7 +19,10 @@ export function ZenFade({ children, baseOpacity = 1 }: ZenFadeProps) {
   const reduceMotion = useReducedMotion();
 
   return (
+    // Opacity below 1 traps children in this stacking context, so it has to sit
+    // above the full-screen timer layer (z-10) for faded chrome to stay clickable.
     <motion.div
+      className="relative z-20"
       animate={{ opacity: zenMode ? 0.25 : baseOpacity }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: "easeInOut" }}
     >

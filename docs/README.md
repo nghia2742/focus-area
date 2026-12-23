@@ -7,15 +7,16 @@ Implementation docs for the current state of the app. The original product visio
 | [features.md](features.md) | Everything the app does today, feature by feature |
 | [logic.md](logic.md) | Timer engine, state machine, stores, persistence, audio, stats |
 | [architecture.md](architecture.md) | File structure, component tree, data flow |
+| [audio-credits.md](audio-credits.md) | Where every sound comes from and its license |
 
 ## Spec vs shipped
 
 The spec describes the target product; these are the deliberate gaps in the current code:
 
 - **Single page.** `/`, `/focus`, `/history`, `/settings` collapsed into `/`; History and Settings are dialogs.
-- **Setup is a bottom sheet** opened by a bottom-center "Start focus" pill CTA, not an inline form. There is **no environment picker** — the remembered pair (or `quiet`) is applied silently.
-- **One fixed background video** (`270507_small.mp4`) for every screen. Per-environment video backgrounds are data-only.
-- **Music playback is not wired.** The `musicPlayer` singleton exists and the volume slider updates it, but no track is ever selected or played.
+- **One-tap Play.** Play starts the sound and an Open session; "Set a timer" opens the setup sheet. Sound and scene are chosen separately, not as pairs.
+- **Scenes and music unlock with focus time** (Journey), which the MVP spec did not have.
+- **Sound is one music track plus one ambient layer.** There is no search, playlist or upload.
 - **Zen Mode** (fade the chrome) is an addition not in the spec.
 
 For the agent-oriented quick reference (commands, conventions, gotchas) see `../AGENTS.md`.

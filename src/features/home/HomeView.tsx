@@ -6,6 +6,7 @@ import { useFocusStore } from "@/store/focusStore";
 import { FocusTimer } from "@/features/focus/FocusTimer";
 import { SessionComplete } from "@/features/focus/SessionComplete";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SoundBar } from "@/features/sound/SoundBar";
 import { SetupLayer } from "@/features/home/SetupLayer";
 import { ZenFade } from "@/components/layout/ZenFade";
 import { MainBackground } from "@/components/media/MainBackground";
@@ -21,6 +22,7 @@ export function HomeView() {
   const session = useFocusStore((s) => s.session);
   const hydrated = useFocusStore((s) => s.hydrated);
   const [completed, setCompleted] = useState<{
+    sessionId: string;
     durationSec: number;
     targetDuration?: number;
     roundsCompleted?: number;
@@ -42,6 +44,7 @@ export function HomeView() {
 
   const handleComplete = (record: FocusSession) => {
     setCompleted({
+      sessionId: record.id,
       durationSec: record.actualDuration,
       targetDuration: record.targetDuration,
       roundsCompleted: record.roundsCompleted,
@@ -56,9 +59,18 @@ export function HomeView() {
         <SiteHeader />
       </ZenFade>
       {session ? <FocusTimer onComplete={handleComplete} /> : <SetupLayer />}
+      {session && (
+        <ZenFade>
+          {/* In the corner from `sm` up: the timer controls own the center. */}
+          <div className="fixed bottom-4 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 sm:right-4 sm:left-auto sm:translate-x-0">
+            <SoundBar />
+          </div>
+        </ZenFade>
+      )}
 
       {completed && (
         <SessionComplete
+          sessionId={completed.sessionId}
           durationSec={completed.durationSec}
           targetDuration={completed.targetDuration}
           roundsCompleted={completed.roundsCompleted}

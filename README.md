@@ -24,9 +24,11 @@ npx tsc --noEmit # typecheck (requires .next/types; run dev/build once first)
 ## Features
 
 - **Single-page app** — the focus screen renders on `/` while a session is active; History and Settings are dialogs.
-- **Two timer modes** — Open Focus (counts up) and Target Focus (counts down from 25 / 50 / 90 / custom minutes).
+- **One-tap Play** — starts your sound and records the session at once.
+- **Three timer modes** — Open Focus (counts up), Target Focus (counts down) and Pomodoro.
 - **Timestamp-derived timer** — pause time is excluded and the timer survives refresh, sleep, and background tabs.
-- **Environments** — music and background always travel as a pair (e.g. *Late Night Study* = ambient track + cat-studying video).
+- **Soundscape** — piano, violin, guitar, harp, cello or lo-fi, mixed with rain, forest, waves, wind, fireplace or brown noise.
+- **Journey** — focus time unlocks new scenes and music, with a streak that forgives a rest day.
 - **Focus history & stats** — today/yesterday/week totals, average, longest, a 7-day chart, and a grouped session list.
 - **Fully local** — settings, history, and active sessions persist in `localStorage`. No accounts, no backend.
 

@@ -5,8 +5,7 @@ import type { FocusMode } from "@/types/focus";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useSoundStore } from "@/store/soundStore";
 import { useAppearance } from "@/components/providers/AppearanceProvider";
-import { musicPlayer } from "@/lib/audio/musicPlayer";
-import { DEFAULT_SETTINGS } from "@/lib/storage/localStorage";
+import { soundscape } from "@/lib/audio/soundscape";
 import { usePomodoroConfigStore } from "@/features/pomodoro/store";
 import { PomodoroSettings } from "@/features/pomodoro/PomodoroSettings";
 import { DurationField } from "@/components/shared/DurationField";
@@ -30,7 +29,7 @@ export function GeneralSettings() {
     resetCustomSounds();
     resetAppearance();
     setConfirmingReset(false);
-    musicPlayer.setVolume(DEFAULT_SETTINGS.musicVolume);
+    if (soundscape.isPlaying()) soundscape.play();
   };
 
   return (

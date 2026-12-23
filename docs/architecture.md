@@ -16,11 +16,11 @@ src/app/layout.tsx (shell + Providers)
 ```
 hydrated? ── no ──► Skeleton
    │ yes
-<MainBackground/>                       fixed room video + scrim + noise
-<ZenFade><SiteHeader/></ZenFade>        logo + Zen Mode / History / Settings
+<MainBackground/>                       selected scene + scrim + noise
+<ZenFade><SiteHeader/></ZenFade>        logo + Journey / History / Settings / Zen Mode
 session active?
    ├─ yes ──► <FocusTimer onComplete={...}/>   inline timer over the artwork
-   ├─ no  ──► <SetupLayer/>                    CTA + setup sheet
+   ├─ no  ──► <SetupLayer/>                    Play + setup sheet
 completed? ── yes ──► <SessionComplete/> dialog
 ```
 
@@ -42,7 +42,7 @@ The idle screen instead renders:
 
 ```
 SetupLayer
-├── ZenFade > FocusCta           bottom-center "Start focus" pill → opens sheet
+├── ZenFade > SoundBar + Play + Set a timer
 └── FocusSetupSheet              bottom Sheet (task, mode, duration, start)
 ```
 
@@ -57,7 +57,7 @@ SetupLayer
 
 Cross-store: `useFocusStore.complete()` writes into `useHistoryStore`. `useSettingsStore` is read by setup/screen/header/rail via `useSettingsStore((s) => s.settings...)` or `s.zenMode`. Color mode is owned by `next-themes`, composed with `useAppearanceStore` in `AppearanceProvider`.
 
-Audio state is **not** in a store — the module singleton `musicPlayer` exists, but nothing subscribes to it and no component starts playback.
+Audio state is **not** in a store: the module singleton `soundscape` owns it and follows `focusStore`; `SoundBar` subscribes to it.
 
 ## Data flow
 
@@ -65,15 +65,14 @@ Audio state is **not** in a store — the module singleton `musicPlayer` exists,
 
 ```
 validate (custom duration 1–600) →
-environment = getEnvironment(remembered lastEnvironmentId) ?? ENVIRONMENTS[0] →
 startSession({ taskName, mode, targetDuration, completionMessage, musicId, backgroundId })  [focusStore]
-save completionMessage (Target only) / lastEnvironmentId [settingsStore]
+save completionMessage (Target only) [settingsStore]
 ensureNotificationPermission() + unlockCompletionSound(first chime)  [both inside the click]
 → focusStore.start turns Zen Mode on
 → HomeView re-renders (session set) → FocusTimer
 ```
 
-No audio or background swap happens here; the room video is already playing.
+`soundscape` sees the new session and starts the sound. The Play button calls `start` directly with an Open session.
 
 ### Tick
 
@@ -115,6 +114,8 @@ src/features/
                     TimerDisplay
   pomodoro/         machine, config, types, usePomodoro, store, PomodoroTimer,
                     PomodoroSettings, RoundDots (see docs/specs/pomodoro-cycles.md)
+  sound/            SoundBar (mini player), SoundSheet (picker)
+  journey/          JourneyDialog, SessionRewards, shareCard
   history/          HistoryDialog, FocusStats, WeekChart, SessionList, SessionItem
   settings/         SettingsDialog, GeneralSettings, SoundSettings, SoundList,
                     AppearanceSettings
@@ -122,30 +123,32 @@ src/components/
   ui/               shadcn-style primitives (button, chart, dialog, field, kbd, sheet,
                     toggle-group, toggle, tooltip, …)
   layout/           SiteHeader, ZenFade
-  media/            MainBackground
+  media/            MainBackground, SceneEffects
   providers/        AppearanceProvider (preset data attrs + next-themes color mode)
   shared/           DurationField (presets + custom input, used by setup and settings)
 src/store/          focusStore, settingsStore, appearanceStore, historyStore, soundStore
 src/lib/
   timer/            timer.ts (pure engine), format.ts
   appearance/       presets.ts (ids/labels/defaults), prehydrate.ts (blocking script)
-  audio/            musicPlayer.ts (singleton, currently unwired),
+  audio/            soundscape.ts (music + ambience singleton),
                     completionSound.ts (built-in + custom notification sounds)
   storage/          legacy localStorage helpers (DEFAULT_SETTINGS only)
+  journey.ts        milestones and streak
   stats.ts          computeStats, lastNDays
   notifications.ts  Notification helpers
   utils.ts          cn()
 src/hooks/          useFocusTimer, useHotkey, useNow, useReferenceNow, usePrefersReducedMotion
-src/data/           environments.ts, music.ts, backgrounds.ts, sounds.ts
+src/data/           music.ts, scenes.ts, rewards.ts, sounds.ts
 src/types/          focus.ts (all shared types + constants)
 public/
-  backgrounds/      270507_small.mp4 (the live artwork)
-                    cat-studying.* / capybara-violin.* (data-only, not rendered)
-  music/            late-night-study.mp3, violin-velvet-study-room.mp3 (unwired)
-  ambient-sounds/   rain / forest / fire / waves / windy (unused)
+  backgrounds/      270507_small.mp4 (Sunset Cat scene)
+  scenes/           scene stills and the video poster
+  music/            music tracks (see audio-credits.md)
+  ambience/         ambient loops
+  ambient-sounds/   originals of the loops in ambience/ (not loaded by the app)
   sounds/           bell / cow-bell / school-bell / alarm-clock-short /
                     bedside-clock-alarm (notification chimes)
-  setup/            main_bg.png (unused)
+  setup/            main_bg.png (original of the study-room scene, not loaded)
 ```
 
 ## Theming & motion

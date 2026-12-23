@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/features/pomodoro/machine.test.ts"
+    "test": "node --test src/features/pomodoro/machine.test.ts src/lib/journey.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

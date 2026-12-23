@@ -5,7 +5,6 @@ import { BellIcon, PlayIcon, RepeatIcon, TimerIcon, TimerOffIcon } from "lucide-
 import { toast } from "sonner";
 import type { FocusMode } from "@/types/focus";
 import { MAX_COMPLETION_MESSAGE_LENGTH } from "@/types/focus";
-import { ENVIRONMENTS, getEnvironment } from "@/data/environments";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useFocusStore } from "@/store/focusStore";
 import type { PomodoroConfig } from "@/features/pomodoro/types";
@@ -51,8 +50,8 @@ interface FocusSetupSheetProps {
 
 /**
  * Bottom sheet triggered by the Focus CTA: Task (optional) + Mode (Open /
- * Target / Pomodoro) + Duration (Target) or Pomodoro settings + Start. The
- * environment pair is applied silently from settings — there is no picker here.
+ * Target / Pomodoro) + Duration (Target) or Pomodoro settings + Start. Sound
+ * and scene come from settings; they are picked in the sound sheet and Journey.
  */
 export function FocusSetupSheet({ open, onOpenChange }: FocusSetupSheetProps) {
   return (
@@ -132,22 +131,18 @@ function SheetFormInner({ onStart }: { onStart: () => void }) {
       completionMessage = finishMessage.trim() || undefined;
     }
 
-    // No environment picker in setup — apply the remembered pair, else default.
-    const environment = getEnvironment(settings.lastEnvironmentId) ?? ENVIRONMENTS[0];
-
     startSession({
       taskName,
       mode,
       targetDuration: target,
       completionMessage,
-      musicId: environment.musicId,
-      backgroundId: environment.backgroundId,
+      musicId: settings.musicId,
+      backgroundId: settings.sceneId,
       pomodoro: mode === "pomodoro" ? pomodoro : undefined,
     });
 
     if (mode === "target") update({ completionMessage: completionMessage ?? "" });
     if (mode === "pomodoro") updatePomodoro(pomodoro);
-    update({ lastEnvironmentId: environment.id });
 
     // Both permissions can only be granted from inside this click gesture.
     void ensureNotificationPermission();

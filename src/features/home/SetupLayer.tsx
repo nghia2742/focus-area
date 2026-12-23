@@ -1,16 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PlayIcon } from "lucide-react";
+import { PlayIcon, TimerIcon } from "lucide-react";
 import { FocusSetupSheet } from "@/features/focus/FocusSetupSheet";
+import { SoundBar } from "@/features/sound/SoundBar";
 import { ZenFade } from "@/components/layout/ZenFade";
 import { ensureNotificationPermission } from "@/lib/notifications";
 import { useHotkey } from "@/hooks/useHotkey";
+import { useJourney } from "@/hooks/useJourney";
+import { formatTimeLeft } from "@/lib/timer/format";
+import { useFocusStore } from "@/store/focusStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 
 const SHORTCUTS = [
-  { key: "F", label: "Focus" },
+  { key: "P", label: "Play" },
+  { key: "F", label: "Timer" },
+  { key: "M", label: "Sound" },
+  { key: "J", label: "Journey" },
   { key: "S", label: "Settings" },
   { key: "H", label: "History" },
   { key: "Z", label: "Zen" },
@@ -18,12 +26,15 @@ const SHORTCUTS = [
 
 /**
  * The home-screen setup chrome when no session is active: the bottom-center
- * Focus CTA pill that opens the Focus Setup sheet, with a keyboard-shortcut
- * legend above it. It fades with Zen Mode. The sheet itself is not wrapped, so
- * it keeps full opacity when open.
+ * Play button, which starts the sound and an Open session in one tap, next to
+ * the button that opens the Focus Setup sheet. It fades with Zen Mode. The
+ * sheet itself is not wrapped, so it keeps full opacity when open.
  */
 export function SetupLayer() {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { musicId, sceneId } = useSettingsStore((s) => s.settings);
+  const startSession = useFocusStore((s) => s.start);
+  const { totalSec, streak, next } = useJourney();
   const ctaRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
@@ -34,7 +45,20 @@ export function SetupLayer() {
     setSheetOpen(true);
   };
 
+  /** One tap: the soundscape follows the session, so starting it plays the sound. */
+  const play = () => {
+    startSession({ taskName: "", mode: "open", musicId, backgroundId: sceneId });
+  };
+
   useHotkey("f", openSheet);
+  useHotkey("p", play);
+
+  const hint = [
+    next && `${formatTimeLeft(next.minutes * 60 - totalSec)} until ${next.name}`,
+    streak > 0 && `${streak}-day streak`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   useEffect(() => {
     if (wasOpenRef.current && !sheetOpen) {
@@ -46,7 +70,7 @@ export function SetupLayer() {
   return (
     <>
       <ZenFade>
-        <div className="fixed bottom-8 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-3">
+        <div className="fixed inset-x-4 bottom-8 z-30 flex flex-col items-center gap-4">
           <div className="hidden items-center gap-4 text-xs text-artwork-ink-muted sm:flex">
             {SHORTCUTS.map(({ key, label }) => (
               <span key={key} className="flex items-center gap-1.5">
@@ -55,35 +79,27 @@ export function SetupLayer() {
               </span>
             ))}
           </div>
-          <FocusCta ref={ctaRef} onOpen={openSheet} />
+          {hint && <p className="text-sm text-artwork-ink">{hint}</p>}
+          <SoundBar />
+          <div className="flex items-center gap-2">
+            <Button size="xl" className="rounded-full px-8" onClick={play}>
+              <PlayIcon data-icon="inline-start" />
+              Play
+            </Button>
+            <Button
+              ref={ctaRef}
+              variant="outline"
+              size="xl"
+              className="rounded-full px-5"
+              onClick={openSheet}
+            >
+              <TimerIcon data-icon="inline-start" />
+              Set a timer
+            </Button>
+          </div>
         </div>
       </ZenFade>
       <FocusSetupSheet open={sheetOpen} onOpenChange={setSheetOpen} />
     </>
-  );
-}
-
-interface FocusCtaProps {
-  onOpen: () => void;
-}
-
-/**
- * Start Focus CTA — the one solid-accent element on the idle screen, so it
- * reads as the primary action. Labelled (not icon-only) so a first-time user
- * knows what it does without hovering.
- */
-function FocusCta({ ref, onOpen }: FocusCtaProps & { ref: React.Ref<HTMLButtonElement> }) {
-  return (
-    <Button
-      ref={ref}
-      type="button"
-      onClick={onOpen}
-      aria-label="Start a focus session"
-      size="xl"
-      className="rounded-full px-6"
-    >
-      <PlayIcon data-icon="inline-start" />
-      Start focus
-    </Button>
   );
 }
