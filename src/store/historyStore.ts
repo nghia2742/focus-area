@@ -8,6 +8,7 @@ interface HistoryState {
   sessions: FocusSession[];
   hydrated: boolean;
   addSession: (session: FocusSession) => void;
+  removeSession: (id: string) => void;
   clearSessions: () => void;
 }
 
@@ -19,6 +20,8 @@ export const useHistoryStore = create<HistoryState>()(
       hydrated: false,
       addSession: (session) =>
         set((state) => ({ sessions: [session, ...state.sessions] })),
+      removeSession: (id) =>
+        set((state) => ({ sessions: state.sessions.filter((s) => s.id !== id) })),
       clearSessions: () => set({ sessions: [] }),
     }),
     {

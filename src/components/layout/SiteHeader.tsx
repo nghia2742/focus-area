@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { EyeIcon, EyeOffIcon, HistoryIcon, SettingsIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, HistoryIcon, SettingsIcon, SparklesIcon } from "lucide-react";
 import { HistoryDialog } from "@/features/history/HistoryDialog";
+import { JourneyDialog } from "@/features/journey/JourneyDialog";
 import { SettingsDialog } from "@/features/settings/SettingsDialog";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useHotkey } from "@/hooks/useHotkey";
@@ -18,34 +19,20 @@ import {
 
 /**
  * Transparent navbar with two zones: logo on the left, a ButtonGroup of icon
- * buttons on the right (Zen Mode, History, Settings — each with a hover
+ * buttons on the right (Journey, History, Settings, Zen Mode — each with a hover
  * tooltip). No bar chrome — it floats over the room artwork.
  */
 export function SiteHeader() {
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dialog, setDialog] = useState<"journey" | "history" | "settings" | null>(null);
   const zenMode = useSettingsStore((s) => s.zenMode);
   const setZenMode = useSettingsStore((s) => s.setZenMode);
 
   // Global chrome shortcuts stay alive while an overlay is open (the fade and
   // the "Welcome back." dialog both sit in front of the running session), and
-  // S / H swap the two dialogs instead of stacking them.
-  useHotkey(
-    "h",
-    () => {
-      setSettingsOpen(false);
-      setHistoryOpen(true);
-    },
-    { allowInOverlay: true },
-  );
-  useHotkey(
-    "s",
-    () => {
-      setHistoryOpen(false);
-      setSettingsOpen(true);
-    },
-    { allowInOverlay: true },
-  );
+  // J / S / H swap the dialogs instead of stacking them.
+  useHotkey("j", () => setDialog("journey"), { allowInOverlay: true });
+  useHotkey("h", () => setDialog("history"), { allowInOverlay: true });
+  useHotkey("s", () => setDialog("settings"), { allowInOverlay: true });
   useHotkey("z", () => setZenMode(!zenMode), { allowInOverlay: true });
 
   return (
@@ -68,7 +55,23 @@ export function SiteHeader() {
               variant="ghost"
               size="icon"
               className="size-11 text-artwork-ink hover:bg-artwork-line hover:text-artwork-ink"
-              onClick={() => setHistoryOpen(true)}
+              onClick={() => setDialog("journey")}
+              aria-label="Open journey"
+            >
+              <SparklesIcon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            Journey <Kbd>J</Kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 text-artwork-ink hover:bg-artwork-line hover:text-artwork-ink"
+              onClick={() => setDialog("history")}
               aria-label="Open focus history"
             >
               <HistoryIcon />
@@ -84,7 +87,7 @@ export function SiteHeader() {
               variant="ghost"
               size="icon"
               className="size-11 text-artwork-ink hover:bg-artwork-line hover:text-artwork-ink"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => setDialog("settings")}
               aria-label="Open settings"
             >
               <SettingsIcon />
@@ -117,8 +120,18 @@ export function SiteHeader() {
         {zenMode ? "Zen Mode is on — interface faded" : ""}
       </span>
 
-      <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <JourneyDialog
+        open={dialog === "journey"}
+        onOpenChange={(open) => setDialog(open ? "journey" : null)}
+      />
+      <HistoryDialog
+        open={dialog === "history"}
+        onOpenChange={(open) => setDialog(open ? "history" : null)}
+      />
+      <SettingsDialog
+        open={dialog === "settings"}
+        onOpenChange={(open) => setDialog(open ? "settings" : null)}
+      />
     </header>
   );
 }

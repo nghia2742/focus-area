@@ -98,3 +98,13 @@ export function startOfWeek(epochMs: number): number {
 function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
+
+/** Milestone label: "15m", "3h". */
+export function formatMilestone(minutes: number): string {
+  return minutes < 60 ? `${minutes}m` : `${minutes / 60}h`;
+}
+
+/** Whole minutes left, rounded up so it never reads "0m": "4m", "1h 05m". */
+export function formatTimeLeft(seconds: number): string {
+  return formatDurationShort(Math.max(1, Math.ceil(seconds / 60)) * 60);
+}

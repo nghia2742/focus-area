@@ -24,7 +24,7 @@ Ponytail sets scope and size — it never overrides the UI rules, timer/hydratio
 
 The design system is `components.json` (style `radix-nova`, baseColor `neutral`, icon library `lucide`) plus the tokens in `src/app/globals.css`. Do not build a parallel style layer: no bespoke buttons, inputs, cards, dialogs, chips, empty states or spinners.
 
-**1. Look before you write.** Installed primitives live in `src/components/ui/`: `badge`, `button`, `button-group`, `card`, `chart`, `dialog`, `empty`, `field`, `input`, `label`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `switch`, `toggle-group`, `toggle`, `tooltip`. Read the actual file before using it — this style is `radix-nova` (radix-ui + `asChild`), and the API differs from older shadcn docs (`FieldGroup`/`Field`/`FieldLabel`, `ToggleGroup`, `CardAction`, `Button size="icon-sm"`, icons via `data-icon`).
+**1. Look before you write.** Installed primitives live in `src/components/ui/`: `badge`, `button`, `button-group`, `card`, `chart`, `dialog`, `empty`, `field`, `input`, `label`, `progress`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `switch`, `toggle-group`, `toggle`, `tooltip`. Read the actual file before using it — this style is `radix-nova` (radix-ui + `asChild`), and the API differs from older shadcn docs (`FieldGroup`/`Field`/`FieldLabel`, `ToggleGroup`, `CardAction`, `Button size="icon-sm"`, icons via `data-icon`).
 
 **2. Compose, don't reinvent.**
 
@@ -86,9 +86,9 @@ npx tsc --noEmit # typecheck (needs .next/types to exist — run dev/build once 
 src/app/layout.tsx        html/body shell + Providers (next-themes, ThemeSync, Toaster)
 src/app/page.tsx          the ONLY route: <HomeView/>  (no /focus /history /settings routes)
 src/features/home/HomeView.tsx   <MainBackground/> + ZenFade(<SiteHeader/>) + (session ? <FocusTimer/> : <SetupLayer/>) + SessionComplete dialog
-src/features/home/SetupLayer.tsx   idle chrome: FocusCta → FocusSetupSheet (setup form), ZenFade
+src/features/home/SetupLayer.tsx   idle chrome: SoundBar, Play (one tap), Set a timer → FocusSetupSheet, ZenFade
 src/features/focus/FocusTimer.tsx  immersive timer screen (Open/Target; delegates to PomodoroTimer)
-src/features/focus/FocusSetupSheet.tsx  the setup sheet (task, mode, duration, start; no environment picker)
+src/features/focus/FocusSetupSheet.tsx  the setup sheet (task, mode, duration, start)
 src/features/focus/TimerDisplay.tsx  the ticking render (useNow + useFocusTimer) + TimerRing
 src/features/pomodoro/PomodoroTimer.tsx  immersive Pomodoro screen (phase, round dots, skip/awaiting)
 src/features/pomodoro/*    machine.ts (pure), usePomodoro, RoundDots, PomodoroSettings, store, types, config
@@ -101,8 +101,11 @@ src/components/shared/*    DurationField (presets + custom input)
 src/components/providers/* AppearanceProvider
 src/store/                 focusStore (active session), settingsStore, historyStore, appearanceStore
 src/lib/timer/timer.ts     pure timestamp-based timer engine (no React/DOM)
-src/lib/audio/musicPlayer.ts   module-singleton audio controller
-src/data/environments.ts   environment pairs (music + background always travel together)
+src/lib/audio/soundscape.ts    module-singleton audio (music + ambience), follows the session
+src/lib/journey.ts        pure milestones + streak, derived from history
+src/data/                 music.ts, scenes.ts, rewards.ts, sounds.ts
+src/features/sound/*      SoundBar, SoundSheet
+src/features/journey/*    JourneyDialog, SessionRewards, shareCard
 ```
 
 Feature UI lives in `src/features/<feature>/`; `src/components/` holds only cross-cutting UI (`ui`, `layout`, `media`, `shared`, `providers`).
@@ -114,11 +117,11 @@ History and Settings are **dialogs**, not routes. The focus session renders on `
 - **Timer is timestamp-derived, never a counter.** All elapsed values come from `ActiveSession` timestamps (`startedAt`, `pausedAt`, `totalPausedDuration`, `overtimeSince`) computed by the pure engine in `src/lib/timer/timer.ts`. Never introduce `setInterval(() => seconds++, 1000)`.
 - **Keep the ticking render isolated.** `useNow(500)` + `useFocusTimer` are consumed only by `TimerDisplay`, `FocusTimer` and `TargetReached`, so the rest of the app never re-renders every tick.
 - **Gate on hydration.** Every zustand store exposes a `hydrated` flag set in `onRehydrateStorage`. Components that render persisted state must gate on it (show `Skeleton`) to avoid SSR/client mismatches. Do not "fix" this with effect-sync — use lazy initial state from the store after the hydration gate.
-- **Music playback is currently unwired.** `musicPlayer` is a module-level singleton (outside React) and only the Settings volume slider calls it — no track is selected or played. If you reconnect it, start playback inside the Start Focus click gesture (browser autoplay rules).
-- **Environments are pairs in data only.** Music and background are coupled via `src/data/environments.ts`; setup applies the remembered pair (or `quiet`) and records both ids on the session. There is no picker yet; keep any future picker paired rather than reintroducing separate music/background pickers.
+- **Sound follows the session.** `soundscape` (`src/lib/audio/soundscape.ts`) is a module singleton that subscribes to `focusStore`, so playback starts inside the click that started the session (browser autoplay rules). Do not move this into an effect. New audio needs a row in `docs/audio-credits.md`.
+- **Sound and scene are independent.** Music, ambience and background are three separate settings (`musicId`, `ambienceId`, `sceneId`). Milestones in `src/data/rewards.ts` are derived from history; never persist unlock state, and never lock the core sounds.
 - **Full-bleed layout gotcha.** `height: 100%` does NOT resolve against a parent whose height comes from `flex-grow` (it falls back to auto — this caused a real "video only fills part of the screen" bug). Use `flex-1` on the flex item and `absolute inset-0` for full-bleed layers (`MainBackground` and the focus content layer both use `absolute inset-0`).
 - **Persistence.** zustand persist keys: `focus-active-session`, `focus-settings`, `focus-history`. The legacy `src/lib/storage/localStorage.ts` helpers (`getSettings`/`saveSessions`/etc.) are mostly unused — only `DEFAULT_SETTINGS` is imported from it. Do not dual-write.
-- **Settings migration.** `lastMusicId`/`lastBackgroundId`/`rememberLastMusic`/`rememberLastBackground` were replaced by a single remembered `lastEnvironmentId`. Old persisted values are ignored automatically — do not add back the old keys.
+- **Settings migration.** `lastMusicId`/`lastBackgroundId`/`rememberLastMusic`/`rememberLastBackground` and `lastEnvironmentId` were replaced by `musicId`/`ambienceId`/`sceneId`. Old persisted values are ignored automatically — do not add back the old keys.
 - **Don't kill the MCP node processes** — they back the `playwright_browser_*` and `shadcn_*` tools. For one-off browser verification use `playwright-core` installed with `--no-save`, then remove it.
 
 ## Verification workflow

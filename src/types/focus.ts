@@ -60,50 +60,25 @@ export interface ActiveSession {
   createdAt: number;
 }
 
-export interface MusicTrack {
+export interface SoundTrack {
   id: string;
   name: string;
-  category: string;
   audioUrl: string;
-  thumbnailUrl?: string;
-  /** Duration in seconds. */
-  duration?: number;
-}
-
-export interface Background {
-  id: string;
-  name: string;
-  type: "image" | "video";
-  assetUrl: string;
-  thumbnailUrl?: string;
-  /** Hint used to pick a procedural canvas/CSS fallback while placeholders are in place. */
-  mood?: string;
-}
-
-/**
- * A curated atmosphere — music and background always travel as a pair.
- * Selecting an environment applies both its audio track and its background.
- */
-export interface Environment {
-  id: string;
-  name: string;
-  /** Short atmosphere description shown under the name (never a copy of it). */
-  description: string;
-  /** Music track id (matches a `MusicTrack`); undefined = quiet. */
-  musicId?: string;
-  /** Background id (matches a `Background`); undefined = default background. */
-  backgroundId?: string;
-  /** Grouping used to filter environments in the browse sheet. */
-  category?: "quiet" | "study" | "nature" | "rain" | "lofi";
 }
 
 export interface AppSettings {
   defaultMode: FocusMode;
   defaultDuration: number;
+  /** Volume of the soundscape and the notification sounds. */
   musicVolume: number;
   /** Sound played when a Target session reaches zero. */
   completionSoundId: string;
-  lastEnvironmentId?: string;
+  /** Selected music track; empty = no music. */
+  musicId: string;
+  /** Selected ambient layer; empty = none. */
+  ambienceId: string;
+  /** Selected background scene. */
+  sceneId: string;
   /** Remembered custom finish-notification message (empty = default body). */
   completionMessage?: string;
 }

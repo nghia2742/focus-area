@@ -61,7 +61,7 @@ Persisted records use `SessionStatus = "completed" | "cancelled"`; the live stat
 - `useReferenceNow()` — "now" captured once at mount; used by read-only History components so day/time grouping is stable and render bodies stay pure.
 - `usePrefersReducedMotion()` — tracks the `prefers-reduced-motion` media query.
 
-There is no `useMusicPlayer` hook; no component subscribes to audio state today.
+- `useJourney()` — total focus time, streak and next milestone, derived from history.
 
 ## 3. Stores (`src/store/*`)
 
@@ -75,7 +75,6 @@ Persist key `focus-active-session`; `partialize` persists **only `session`** (th
 - `pause` / `resume` / `enterOvertime` — delegate to the timer engine with `Date.now()`.
 - `complete()` — builds the record via the engine, pushes it into `useHistoryStore`, clears the session, turns Zen Mode off, returns the record.
 - `discard()` — clears without saving and turns Zen Mode off (no current UI calls it).
-- `setEnvironment({musicId, backgroundId})` — swaps the pair on the live session (no current UI calls it).
 
 ### `settingsStore` — preferences + Zen Mode
 
@@ -84,7 +83,8 @@ Persist key `focus-settings`; `partialize` persists **only `settings`** — `zen
 ```
 defaultMode: "target", defaultDuration: 50,
 musicVolume: 0.6, completionSoundId: "bell",
-lastEnvironmentId?, completionMessage: ""
+musicId: "felt-piano", ambienceId: "", sceneId: "sunset-cat",
+completionMessage: ""
 ```
 
 `update(partial)` shallow-merges settings; `setZenMode(bool)` drives `ZenFade` and the rail toggle. `focusStore` turns it on in `start` and off in `complete` / `finishPomodoro` / `discard`. `merge` backfills any missing keys from `DEFAULT_SETTINGS`, so older persisted settings gain new fields (e.g. `completionSoundId`) without a migration.
@@ -99,29 +99,24 @@ Persist key `focus-appearance`; stores `style`, `baseColor`, `theme`, `chartColo
 
 ### `historyStore` — completed sessions
 
-Persist key `focus-history`. `addSession` prepends; `clearSessions` wipes (no current UI calls it).
+Persist key `focus-history`. `addSession` prepends; `removeSession(id)` deletes one; `clearSessions` wipes (no current UI calls it).
 
 ## 4. Persistence & migration
 
 - zustand `createJSONStorage(() => localStorage)`. Keys: `focus-active-session`, `focus-settings`, `focus-appearance`, `focus-history`, `focus-sounds`, plus `theme` owned by `next-themes`.
-- **Migration:** `lastMusicId` / `lastBackgroundId` / `rememberLastMusic` / `rememberLastBackground` were replaced by a single remembered `lastEnvironmentId`. Old keys in persisted JSON are simply ignored by the store shape — no migration code runs. Appearance values are validated on merge (`isAppearanceStyle` / `isBaseColor` / `isPaletteColor`), so unknown ids fall back to defaults; `appearanceScript` in `layout.tsx` applies the persisted appearance before first paint.
+- **Migration:** `lastMusicId` / `lastBackgroundId` / `rememberLastMusic` / `rememberLastBackground` and the later `lastEnvironmentId` were replaced by `musicId`, `ambienceId` and `sceneId`. Old keys in persisted JSON are simply ignored by the store shape — no migration code runs. Appearance values are validated on merge (`isAppearanceStyle` / `isBaseColor` / `isPaletteColor`), so unknown ids fall back to defaults; `appearanceScript` in `layout.tsx` applies the persisted appearance before first paint.
 - The helpers in `src/lib/storage/localStorage.ts` (`getSettings`, `saveSessions`, `getActiveSession`, …) use older keys (`focus:settings`, etc.) and are **not** used by the stores — only `DEFAULT_SETTINGS` is imported. Do not dual-write through them.
 
-## 5. Audio (`src/lib/audio/musicPlayer.ts`)
+## 5. Audio (`src/lib/audio/`)
 
-Module-level singleton (`export const musicPlayer`) — one looped `HTMLAudioElement`, created lazily, owned outside React.
-
-- API: `setTrack` / `play` / `pause` / `toggle` / `setVolume` / `retry` / `stop`, plus `isPlaying` / `error` / `trackId` getters and a `subscribe` listener set.
-- **Not wired to the UI yet.** No component calls `setTrack` or `play`; the only caller is the Settings volume slider (`setVolume`). Sessions record `musicId`, but no audio starts on Start Focus or anywhere else. The autoplay-on-gesture contract in the original spec is therefore not currently exercised.
-- `setTrack` failures (autoplay rejection / missing file) are swallowed and surfaced via `error` / `isPlaying`; audio can never touch the timer.
+- `soundscape` (`soundscape.ts`) is a module singleton outside React with two looped `HTMLAudioElement`s: music and ambience. `play()` reads the selection and volume from `settingsStore`; `pause()` fades out; `toggle()`, `setVolume()`, `isPlaying()` and `subscribe()` serve the UI.
+- It subscribes to `focusStore`, so starting, pausing, resuming and ending a session drive the sound synchronously inside the user's click. A restored session does not autoplay.
+- Files load only when first played. A blocked or missing file never affects the timer.
 - `playCompletionSound(soundId?)` in `src/lib/audio/completionSound.ts` resolves the id against custom sounds (`focus-sounds`) first, then built-ins (`src/data/sounds.ts`), plays it through one shared `Audio` element at the Sound tab's default volume (`settings.musicVolume`, read at play time) and ignores an autoplay rejection. `unlockCompletionSound(soundId?)` primes that element from inside a click (volume 0, then pause), records the outcome in `isCompletionSoundBlocked()` and returns whether the browser refused the playback, so the setup sheet can show a *Sound is blocked* icon whose click retests and then plays the chime for real. Target sessions chime only when the target is reached (manual end is silent); Open sessions are silent. Pomodoro uses `config.breakSoundId` on every automatic phase change and `config.endSoundId` when the cycle finishes naturally — manually ending a Pomodoro session is silent. Sound ids may be built-in (`bell`, `cow-bell`, `school-bell`, `alarm-clock-short`, `bedside-clock-alarm`) or `custom:<uuid>`.
 
-## 6. Background (`src/components/media/MainBackground.tsx`)
+## 6. Scenes (`src/data/scenes.ts`, `src/components/media/`)
 
-- Fixed full-bleed video: `/backgrounds/270507_small.mp4`, `autoPlay muted loop playsInline`, `object-cover`, inside `absolute inset-0 z-0`.
-- Pauses when `prefers-reduced-motion` is on and resumes when it turns off.
-- Overlays the `scrim` utility (warm gradient) and a `noise` film-grain layer.
-- There is no per-environment `BackgroundRenderer`; `backgroundId` is recorded but not rendered.
+- `MainBackground` renders the scene, `SceneEffects` draws its effect on a 960x540 canvas at about 30 fps. The canvas has the artwork's 16:9 ratio and `object-cover`, so `effectAreas` (fractions of the artwork, e.g. window panes) stay aligned at any size.
 
 ## 7. Stats (`src/lib/stats.ts`)
 
@@ -134,8 +129,6 @@ Module-level singleton (`export const musicPlayer`) — one looped `HTMLAudioEle
 - `previewCompletionNotification(minutes, message)` — asks for permission while it is still `default`, then shows the notification with a `-preview` tag; returns the resulting `NotificationPermission` (or `"unsupported"`). Called from the preview button's click gesture.
 - `notifyTargetReached(minutes, message?)` — fires only when permission is `granted`; the body is the custom message or the default sentence; wrapped in try/catch and never blocking. `FocusTimer` dedupes it per session id.
 
-## 9. Environments & data
+## 9. Journey (`src/lib/journey.ts`)
 
-`src/data/environments.ts` defines the pairs; `src/data/music.ts` and `src/data/backgrounds.ts` hold the current tracks/backgrounds, referenced by id. `getEnvironment` / `getMusicTrack` / `getBackground` resolve ids → objects (undefined-safe), and `getEnvironmentVisual` builds a thumbnail-or-gradient card visual.
-
-The data is currently consumed only by `FocusSetupSheet` (to resolve the remembered pair) and `musicPlayer` (track lookup). No picker, background renderer, or card grid exists yet, so `getEnvironmentVisual` has no caller.
+Pure functions over the session list: `totalFocusSec`, `lockedReward`, `nextReward`, `rewardsBetween`, `progressToNext` and `focusStreak`. Nothing is persisted. Tests: `src/lib/journey.test.ts`.
